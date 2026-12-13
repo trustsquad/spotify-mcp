@@ -3,6 +3,8 @@ name = "spotify-mcp"
 version = "0.1.0"
 description = "Local FastMCP server for the Spotify Personal Web API"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Nils Krüger", email = "36828049+n-krueger@users.noreply.github.com" }
 ]
@@ -28,7 +30,7 @@ dev = [
 ]
 
 [tool.uv]
-cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }, { file = "README.md" }]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }, { file = "README.md" }, { file = "LICENSE" }]
 
 [tool.ruff]
 line-length = 100

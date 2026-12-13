@@ -111,3 +111,7 @@ uv run ruff format --check
 
 Tests use a FastMCP client, mocked Spotify HTTP responses and a local loopback
 callback. They need no Spotify credentials.
+
+## License
+
+[MIT](LICENSE)
