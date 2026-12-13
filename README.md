@@ -20,37 +20,48 @@ Spotify's [Personal OpenAPI spec](https://developer.spotify.com/reference/web-ap
    The app owner needs Premium. Other users must be added under **User Management**.
    Playback control requires Premium on the signed-in account.
 
-3. Copy the app's **Client ID** and run this once from the project directory:
+3. Replace `YOUR_CLIENT_ID` with the app's **Client ID** and run this once.
+   `uvx` fetches the server directly from GitHub, so you can run it from any directory:
 
    ```sh
-   SPOTIFY_CLIENT_ID=YOUR_CLIENT_ID uvx --from . spotify-mcp login
+   SPOTIFY_CLIENT_ID=YOUR_CLIENT_ID uvx --from git+https://github.com/trustsquad/spotify-mcp.git spotify-mcp login
    ```
 
    Approve access in your browser. Login uses OAuth with PKCE and prints two
    `NAME=value` lines for your MCP client's environment settings. The refresh
    token is secret; keep it out of chat, source control and command arguments.
 
-## Configure Lumo Desktop
+## Configure your MCP client
 
-In [Lumo Desktop](https://proton.me/support/lumo-connectors), open **Customize →
-Connectors → Add MCP server** and choose a local **stdio** server. Use these settings:
+Add a local **stdio** server to your MCP client. Use the two values printed by
+`login` for the environment variables. For clients that use `mcpServers`, the
+configuration looks like this:
 
-| Setting | Value |
-| --- | --- |
-| Command | Absolute path from `which uvx` |
-| Arguments (three separate entries) | `--from`, `/absolute/path/to/spotify-mcp`, `spotify-mcp` |
-| Environment: `SPOTIFY_CLIENT_ID` | Client ID printed above |
-| Environment: `SPOTIFY_REFRESH_TOKEN` | Refresh token printed above |
+```json
+{
+  "mcpServers": {
+    "spotify": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/trustsquad/spotify-mcp.git", "spotify-mcp"],
+      "env": {
+        "SPOTIFY_CLIENT_ID": "YOUR_CLIENT_ID",
+        "SPOTIFY_REFRESH_TOKEN": "YOUR_REFRESH_TOKEN"
+      }
+    }
+  }
+}
+```
 
-Use the full path to this checkout as the `--from` source. Connect the server
-and call `get_profile` with `{}` to verify the credentials.
+If your client can't find `uvx`, set `command` to the absolute path returned by
+`which uvx`. Connect to the server and call `get_profile` with `{}` to verify
+the credentials.
 
 The server reads credentials only from the two required environment variables.
 It gets an access token on the first tool call and refreshes it in memory.
 It never reads or writes a token file. If Spotify rotates the refresh token, the new
 one works until the server exits. If a restart fails to authenticate, or the grant
 [expires or is revoked](https://developer.spotify.com/personal/documentation/web-api/concepts/refresh-tokens),
-repeat `login`, replace the refresh token in the connector and reconnect.
+repeat `login`, update the refresh token in your MCP client and reconnect.
 
 ## Tools
 
@@ -84,7 +95,7 @@ When no playback is active, an empty player response becomes `{"is_playing":fals
 
 ## Account and troubleshooting
 
-- To disconnect, remove the connector's credentials. To revoke access, visit
+- To disconnect, remove the credentials from your MCP client. To revoke access, visit
   [Spotify account apps](https://www.spotify.com/account/apps/).
 - **401:** Run the login command again if authorization expires or is revoked.
   **403:** Check Premium, the app's user list and granted permissions.
