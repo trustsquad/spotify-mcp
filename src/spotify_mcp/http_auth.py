@@ -70,10 +70,16 @@ class SpotifyVerifier(TokenVerifier):
 
 class SpotifyOAuth(OAuthProxy):
     def __init__(
-        self, client_id: str, base_url: str, client_redirect_uris: list[str] | None = None
+        self,
+        client_id: str,
+        base_url: str,
+        client_redirect_uris: list[str] | None = None,
+        *,
+        enable_cimd: bool = True,
     ):
         super().__init__(
             base_url=base_url,
+            enable_cimd=enable_cimd,
             redirect_path=CALLBACK_PATH,
             upstream_authorization_endpoint=AUTHORIZE_URL,
             upstream_token_endpoint=TOKEN_URL,

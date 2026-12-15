@@ -31,7 +31,9 @@ def _serve(args: argparse.Namespace) -> None:
     from .http_auth import SpotifyOAuth
     from .server import create_server
 
-    auth = SpotifyOAuth(client_id, str(url).rstrip("/"), args.client_redirect_uri)
+    auth = SpotifyOAuth(
+        client_id, str(url).rstrip("/"), args.client_redirect_uri, enable_cimd=args.enable_cimd
+    )
     create_server(auth=auth).run(
         transport="http",
         host=host,
@@ -73,6 +75,12 @@ def main() -> None:
         "--client-redirect-uri",
         action="append",
         help="Trust an additional MCP client callback URI (repeatable; loopback is built in)",
+    )
+    serve.add_argument(
+        "--disable-cimd",
+        dest="enable_cimd",
+        action="store_false",
+        help="Disable Client ID Metadata Documents (CIMD) and keep dynamic registration at /register",
     )
     args = parser.parse_args()
     if not args.command:

@@ -2,12 +2,13 @@ import base64
 import hashlib
 import sys
 from contextlib import asynccontextmanager
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import httpx2
 import pytest
-from fastmcp import settings
+from fastmcp import FastMCP, settings
 
 from spotify_mcp import cli
 from spotify_mcp.auth import REDIRECT_URI, SCOPES
@@ -156,6 +157,28 @@ async def test_http_oauth_discovery_and_rejection(spotify_oauth):
         assert (await http.get("/callback?state=bad&code=x")).status_code == 400
         bad = await http.post("/register", json={"redirect_uris": ["https://untrusted.example/"]})
         assert bad.status_code == 400
+
+
+@pytest.mark.parametrize("flags, cimd", [([], True), (["--disable-cimd"], False)])
+async def test_serve_cimd_and_dynamic_registration(monkeypatch, spotify_oauth, flags, cimd):
+    callback = "https://client.example.com/api/apps/callback"
+    monkeypatch.setenv("SPOTIFY_CLIENT_ID", "app")
+    monkeypatch.setattr(
+        sys, "argv", ["spotify-mcp", "serve", "--client-redirect-uri", callback, *flags]
+    )
+    with patch.object(FastMCP, "run", autospec=True) as run:
+        cli.main()
+    server = run.call_args.args[0]
+    app = server.http_app(path="/mcp", stateless_http=True)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as http:
+        metadata = (await http.get("/.well-known/oauth-authorization-server")).json()
+        assert metadata.get("client_id_metadata_document_supported", False) is cimd
+        assert metadata["registration_endpoint"] == ORIGIN + "/register"
+        registered = await http.post(
+            metadata["registration_endpoint"],
+            json={"redirect_uris": [callback], "token_endpoint_auth_method": "none"},
+        )
+        assert registered.raise_for_status().json()["client_id"]
 
 
 async def test_http_sessions_survive_restart_and_refresh_independently(spotify_oauth, tmp_path):

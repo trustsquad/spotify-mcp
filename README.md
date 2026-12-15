@@ -50,6 +50,11 @@ Local MCP client callbacks are allowed by default. For a hosted client, pass
 its trusted callback as `--client-redirect-uri https://client.example.com/callback`
 (repeatable).
 
+Client ID Metadata Documents (CIMD) are enabled by default. If a client's metadata
+URL resolves to a private address, add `--disable-cimd` to `spotify-mcp serve`
+so compatible clients can use Dynamic Client Registration (DCR) at `/register`.
+Keep `--client-redirect-uri` for hosted callbacks.
+
 ### Docker
 
 The image starts the HTTP server on port `8888`. Mount a named volume at
