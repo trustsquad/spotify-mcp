@@ -7,7 +7,8 @@ Spotify's [Personal OpenAPI spec](https://developer.spotify.com/reference/web-ap
 
 ## Set up
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which includes `uvx`.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which includes `uvx`,
+   or use [Docker](#docker) for HTTP.
 
 2. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
    Create or select a Personal app with Web API access. Under **Settings → Redirect URIs**,
@@ -48,6 +49,27 @@ the discovery and OAuth routes. Register the exact public URL ending in
 Local MCP client callbacks are allowed by default. For a hosted client, pass
 its trusted callback as `--client-redirect-uri https://client.example.com/callback`
 (repeatable).
+
+### Docker
+
+The image starts the HTTP server on port `8888`. Mount a named volume at
+`/data` to keep the signing key and OAuth sessions across container replacements.
+
+```sh
+docker run --rm -p 127.0.0.1:8888:8888 \
+  -e SPOTIFY_CLIENT_ID=YOUR_CLIENT_ID \
+  -v spotify-mcp-data:/data \
+  ghcr.io/trustsquad/spotify-mcp:latest
+```
+
+Connect to `http://127.0.0.1:8888/mcp`. Behind a reverse proxy, append
+`--base-url https://mcp.example.com` after the image name and register
+`https://mcp.example.com/callback` with Spotify. The container runs as UID
+`10001`, which needs write access to `/data` if you use a bind mount.
+
+GitHub Actions builds Linux AMD64 and ARM64 images on pull requests to `main`.
+Pushes to `main` publish `latest` to GHCR, and Git tags matching `v*` publish
+the matching image tag. Both also publish a `sha-<short-commit>` tag.
 
 ## Stdio (default)
 
