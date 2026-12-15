@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 from fastmcp.exceptions import ToolError
 
-from .auth import LOGIN_HINT, AuthError, TokenStore
+from .auth import LOGIN_HINT, AuthError, SessionTokens, TokenStore
 
 Result = dict[str, Any]
 
@@ -46,7 +46,7 @@ def _failure(response: httpx.Response, path: str) -> ToolError:
 
 
 class Spotify:
-    def __init__(self, http: httpx.Client, tokens: TokenStore):
+    def __init__(self, http: httpx.Client, tokens: TokenStore | SessionTokens):
         self.http = http
         self.tokens = tokens
         self.blocked_until: dict[str, float] = {}

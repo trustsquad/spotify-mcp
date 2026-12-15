@@ -1,4 +1,4 @@
-"""Loopback OAuth with PKCE and an in-memory cache for environment credentials."""
+"""Spotify OAuth settings, loopback login and tool credentials."""
 
 import base64
 import hashlib
@@ -14,7 +14,10 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx
 from pydantic import BaseModel, Field
 
-REDIRECT_URI = "http://127.0.0.1:8888/callback"
+AUTHORIZE_URL = "https://accounts.spotify.com/authorize"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+CALLBACK_PATH = "/callback"
+REDIRECT_URI = f"http://127.0.0.1:8888{CALLBACK_PATH}"
 SCOPES = (
     "playlist-read-private playlist-read-collaborative "
     "playlist-modify-private playlist-modify-public ugc-image-upload "
@@ -54,7 +57,7 @@ def authorize(client_id: str, verifier: str) -> str:
             "code_challenge": base64.urlsafe_b64encode(digest).rstrip(b"="),
         }
     )
-    url = f"https://accounts.spotify.com/authorize?{query}"
+    url = f"{AUTHORIZE_URL}?{query}"
     redirect = urlsplit(REDIRECT_URI)
     done = threading.Event()
     code = None
@@ -106,10 +109,7 @@ class TokenStore:
 
     @staticmethod
     def _exchange(http: httpx.Client, client_id: str, **form: str) -> Tokens:
-        response = http.post(
-            "https://accounts.spotify.com/api/token",
-            data={"client_id": client_id, **form},
-        )
+        response = http.post(TOKEN_URL, data={"client_id": client_id, **form})
         try:
             data = response.json()
         except ValueError:
@@ -167,3 +167,15 @@ class TokenStore:
                 http, client_id, grant_type="refresh_token", refresh_token=refresh
             )
             return self._tokens.access_token
+
+
+class SessionTokens:
+    """FastMCP handles refresh and resolves the Spotify token for each HTTP request."""
+
+    def access_token(self, http: httpx.Client, rejected: str | None = None) -> str:
+        from fastmcp.server.dependencies import get_access_token
+
+        token = get_access_token()
+        if not token or not token.token or rejected is not None:
+            raise AuthError("Spotify authorization failed. Reconnect your MCP client to sign in.")
+        return token.token

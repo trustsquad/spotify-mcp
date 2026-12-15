@@ -2,17 +2,21 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastmcp import FastMCP
+from fastmcp.server.auth import AuthProvider
 
 from . import catalog, library, player, playlists
 from .api import Spotify
-from .auth import TokenStore
+from .auth import SessionTokens, TokenStore
 
 
-def create_server(*, transport: httpx.BaseTransport | None = None) -> FastMCP:
+def create_server(
+    *, transport: httpx.BaseTransport | None = None, auth: AuthProvider | None = None
+) -> FastMCP:
     @asynccontextmanager
     async def lifespan(server: FastMCP):
         with httpx.Client(transport=transport, timeout=15) as http:
-            yield {"spotify": Spotify(http, TokenStore())}
+            tokens = SessionTokens() if auth is not None else TokenStore()
+            yield {"spotify": Spotify(http, tokens)}
 
     server = FastMCP(
         "Spotify",
@@ -22,6 +26,7 @@ def create_server(*, transport: httpx.BaseTransport | None = None) -> FastMCP:
             "Playback controls require Spotify Premium and default to the active device."
         ),
         lifespan=lifespan,
+        auth=auth,
         mask_error_details=True,
     )
     for group in (catalog, library, playlists, player):
